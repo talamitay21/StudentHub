@@ -1,6 +1,10 @@
 using StudentHub.Data;
+using StudentHub.Endpoints.Courses;
+using StudentHub.Endpoints.Enrollments;
 using StudentHub.Endpoints.Students;
+using StudentHub.Endpoints.Users;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +18,10 @@ builder.Services.Configure<ExceptionHandlerOptions>(options =>
   options.StatusCodeSelector = exception => exception is BadHttpRequestException badRequest
     ? badRequest.StatusCode
     : StatusCodes.Status500InternalServerError);
+
+// Enums (such as user roles) are sent and received as their names, e.g. "Teacher"
+builder.Services.ConfigureHttpJsonOptions(options =>
+  options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // Validates endpoint parameters (the request types' data annotations) before the handlers run
 builder.Services.AddValidation();
@@ -41,6 +49,9 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.MapStudentEndpoints();
+app.MapUserEndpoints();
+app.MapCourseEndpoints();
+app.MapEnrollmentEndpoints();
 app.MapHealthChecks("/health");
 
 // Redirection to Swagger UI
