@@ -1,3 +1,6 @@
+using System.Data;
+using System.Data.Common;
+using Microsoft.Data.SqlClient;
 using StudentHub.Data;
 using StudentHub.Mediator.Commands;
 using StudentHub.Models;
@@ -6,42 +9,48 @@ using Microsoft.EntityFrameworkCore;
 
 namespace StudentHub.Mediator.Handlers;
 
+/// <summary>
+/// Enrolls a student through the dbo.usp_EnrollStudent stored procedure, which applies the business rules
+/// and locks the course while checking its capacity.
+/// </summary>
 public sealed class EnrollStudentCommandHandler(DataContext context) : IRequestHandler<EnrollStudentCommand, OperationResult<EnrollmentResponse>>
 {
   public async Task<OperationResult<EnrollmentResponse>> Handle(EnrollStudentCommand request, CancellationToken cancellationToken)
   {
-    bool isStudent = await context.Users.AnyAsync(user => user.Id == request.StudentId && user.Role == UserRole.Student, cancellationToken);
-    if (!isStudent)
+    DbConnection connection = context.Database.GetDbConnection();
+    if (connection.State != ConnectionState.Open)
     {
-      return OperationResult<EnrollmentResponse>.NotFound($"Student {request.StudentId} does not exist.");
+      await connection.OpenAsync(cancellationToken);
     }
 
-    Course? course = await context.Courses.FindAsync([request.CourseId], cancellationToken);
-    if (course is null)
+    await using SqlCommand command = new("dbo.usp_EnrollStudent", (SqlConnection)connection) { CommandType = CommandType.StoredProcedure };
+    command.Parameters.Add(new SqlParameter("@StudentId", SqlDbType.Int) { Value = request.StudentId });
+    command.Parameters.Add(new SqlParameter("@CourseId", SqlDbType.Int) { Value = request.CourseId });
+    SqlParameter enrollmentId = new("@EnrollmentId", SqlDbType.Int) { Direction = ParameterDirection.Output };
+    SqlParameter resultCode = new("@ResultCode", SqlDbType.Int) { Direction = ParameterDirection.Output };
+    command.Parameters.Add(enrollmentId);
+    command.Parameters.Add(resultCode);
+
+    await command.ExecuteNonQueryAsync(cancellationToken);
+
+    switch ((int)resultCode.Value!)
     {
-      return OperationResult<EnrollmentResponse>.NotFound($"Course {request.CourseId} does not exist.");
+      case 0:
+        int id = (int)enrollmentId.Value!;
+        EnrollmentResponse created = await context.Enrollments
+          .AsNoTracking()
+          .Where(item => item.Id == id)
+          .Select(EnrollmentResponse.Projection)
+          .SingleAsync(cancellationToken);
+        return OperationResult<EnrollmentResponse>.Success(created);
+      case 1:
+        return OperationResult<EnrollmentResponse>.NotFound($"Student {request.StudentId} does not exist.");
+      case 2:
+        return OperationResult<EnrollmentResponse>.NotFound($"Course {request.CourseId} does not exist.");
+      case 3:
+        return OperationResult<EnrollmentResponse>.Conflict("The student is already enrolled in this course.");
+      default:
+        return OperationResult<EnrollmentResponse>.Conflict("The course is full.");
     }
-
-    if (await context.Enrollments.AnyAsync(enrollment => enrollment.StudentId == request.StudentId && enrollment.CourseId == request.CourseId, cancellationToken))
-    {
-      return OperationResult<EnrollmentResponse>.Conflict("The student is already enrolled in this course.");
-    }
-
-    int enrolled = await context.Enrollments.CountAsync(enrollment => enrollment.CourseId == request.CourseId, cancellationToken);
-    if (enrolled >= course.Capacity)
-    {
-      return OperationResult<EnrollmentResponse>.Conflict($"Course {course.Code} is full ({course.Capacity} students).");
-    }
-
-    Enrollment enrollment = new() { StudentId = request.StudentId, CourseId = request.CourseId, EnrolledOn = DateTime.UtcNow };
-    context.Enrollments.Add(enrollment);
-    await context.SaveChangesAsync(cancellationToken);
-
-    EnrollmentResponse created = await context.Enrollments
-      .AsNoTracking()
-      .Where(item => item.Id == enrollment.Id)
-      .Select(EnrollmentResponse.Projection)
-      .SingleAsync(cancellationToken);
-    return OperationResult<EnrollmentResponse>.Success(created);
   }
 }

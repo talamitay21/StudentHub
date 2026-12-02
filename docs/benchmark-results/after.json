@@ -1,0 +1,58 @@
+{
+  "Phase": "after",
+  "MeasuredAtUtc": "2026-12-02T23:56:35.6259511Z",
+  "WarmupRuns": 3,
+  "MeasuredRuns": 30,
+  "Data": "Users 100,000, Courses 2,000, Enrollments 284,850",
+  "Indexes": "Courses.IX_Courses_Code, Courses.IX_Courses_TeacherId, Courses.PK_Courses, Enrollments.IX_Enrollments_CourseId, Enrollments.IX_Enrollments_StudentId_CourseId, Enrollments.PK_Enrollments, Users.IX_Users_Email, Users.IX_Users_FullName, Users.IX_Users_Role_FullName, Users.PK_Users",
+  "Results": [
+    {
+      "Name": "Users: role \u002B name prefix search (usp_SearchUsers, page 1)",
+      "Rows": 20,
+      "MedianMs": 13.4015,
+      "P95Ms": 14.768,
+      "MinMs": 11.9812,
+      "MaxMs": 14.9829
+    },
+    {
+      "Name": "Users: name prefix search across roles (usp_SearchUsers, page 1)",
+      "Rows": 20,
+      "MedianMs": 13.6362,
+      "P95Ms": 16.2084,
+      "MinMs": 12.7052,
+      "MaxMs": 17.0497
+    },
+    {
+      "Name": "Enrollments: students of one course, ordered by name",
+      "Rows": 142,
+      "MedianMs": 1.0447,
+      "P95Ms": 2.2515,
+      "MinMs": 0.9248,
+      "MaxMs": 2.4121
+    },
+    {
+      "Name": "Courses: enrolled count per course (full catalogue)",
+      "Rows": 2000,
+      "MedianMs": 26.5834,
+      "P95Ms": 29.5859,
+      "MinMs": 25.7305,
+      "MaxMs": 30.965
+    },
+    {
+      "Name": "Courses: courses taught by one teacher",
+      "Rows": 1,
+      "MedianMs": 0.5503,
+      "P95Ms": 0.7453,
+      "MinMs": 0.4725,
+      "MaxMs": 0.772
+    },
+    {
+      "Name": "Enrollments: courses of one student (control, unique index)",
+      "Rows": 3,
+      "MedianMs": 0.5796,
+      "P95Ms": 0.7549,
+      "MinMs": 0.4902,
+      "MaxMs": 1.0581
+    }
+  ]
+}

@@ -26,11 +26,10 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Validates endpoint parameters (the request types' data annotations) before the handlers run
 builder.Services.AddValidation();
 
-string connectionString = DatabaseSetup.ResolveSqliteConnectionString(
-  builder.Configuration.GetConnectionString("DefaultConnection"),
-  builder.Environment.ContentRootPath);
+string connectionString = DatabaseSetup.ResolveConnectionString(
+  builder.Configuration.GetConnectionString("DefaultConnection"));
 builder.Services.AddDbContext<DataContext>(options =>
-  options.UseSqlite(connectionString, sqlite => sqlite.CommandTimeout(60)));
+  options.UseSqlServer(connectionString, sql => sql.CommandTimeout(60)));
 
 // Registers the command and query handlers
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
