@@ -1,0 +1,27 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace StudentHub.Models;
+
+/// <summary>
+/// A person who can sign in. Students enroll in courses, teachers are assigned to courses.
+/// </summary>
+public class User
+{
+  [Key]
+  public int Id { get; set; }
+
+  [Required]
+  [EmailAddress]
+  [StringLength(256)]
+  public string Email { get; set; } = string.Empty;
+
+  [Required]
+  [StringLength(100)]
+  public string FullName { get; set; } = string.Empty;
+
+  public UserRole Role { get; set; }
+
+  public ICollection<Course> TeachingCourses { get; set; } = [];
+
+  public ICollection<Enrollment> Enrollments { get; set; } = [];
+}
