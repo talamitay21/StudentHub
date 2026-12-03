@@ -3,7 +3,6 @@ using StudentHub.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using StudentHub.Endpoints;
-using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace StudentHub.Endpoints.Students.Create;
 

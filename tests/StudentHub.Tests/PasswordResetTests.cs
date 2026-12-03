@@ -21,7 +21,7 @@ public class PasswordResetTests(StudentsApiFactory factory) : IClassFixture<Stud
       new { email = $"nobody-{Guid.NewGuid():N}@example.com" }, CancellationToken);
 
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.Empty(Sender.Sent.Where(message => message.Email.StartsWith("nobody-")));
+    Assert.DoesNotContain(Sender.Sent, message => message.Email.StartsWith("nobody-", StringComparison.Ordinal));
   }
 
   [Fact]
