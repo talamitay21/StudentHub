@@ -48,7 +48,7 @@ flowchart LR
 |---|:---:|:---:|:---:|
 | Sign in | yes | yes | yes |
 | Users (list, create, get) | yes | no | no |
-| Students (read) | yes | yes | no |
+| Students (read, paged) | yes | yes | no |
 | Students (create, update, delete) | yes | no | no |
 | Courses (read) | yes | yes | yes |
 | Courses (create, update, delete) | any course | own courses only | no |
@@ -57,6 +57,8 @@ flowchart LR
 | Course roster | any course | own courses only | no |
 | View own enrollments | yes | no | yes |
 | Change a user's role | yes (not their own) | no | no |
+
+Students are users with the Student role. Their details (address, date of birth, active flag) live on the user record. Users and students can be listed one page at a time: `/user/page` runs through the `usp_SearchUsers` stored procedure, and `/student/page` pages students directly.
 
 Every endpoint requires a signed-in user unless it is public (`/auth/login`, `/health`, Swagger).
 
