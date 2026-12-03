@@ -19,9 +19,10 @@ All eight roadmap milestones are complete and merged to `main`. CI passes on `ma
 
 ## Verified results
 
-- xUnit (`dotnet test StudentHub.sln`): 55 of 55 pass, locally and in CI.
-- Playwright (`e2e/`, Chromium): 22 of 22 pass, locally and in CI.
-- CI on `main`: build, migrations, xUnit, Angular build and Playwright all succeed (latest run 3m24s).
+- xUnit (`dotnet test StudentHub.sln`): 62 of 62 pass, locally and in CI.
+- Angular unit tests (`npm test` in `web/`): 5 of 5 pass, locally and in CI.
+- Playwright (`e2e/`, Chromium): 26 of 26 pass in CI (one earlier test was flaky and is fixed).
+- CI on `main`: build, migrations, xUnit, Angular build and unit tests, and Playwright all succeed.
 - Benchmarks: measured numbers are in `docs/benchmarks.md` and summarised in the README.
 
 ## Environment
@@ -31,8 +32,14 @@ All eight roadmap milestones are complete and merged to `main`. CI passes on `ma
 - Node 22.15 on this machine. Angular 21 CLI is used because the newest CLI needs Node 22.22 or later.
 - Frontend installs need `--legacy-peer-deps` (npm peer-resolution issue).
 
+## Hardening (2026-12-03)
+
+- Signing key exists only in Development; production refuses to start without `Jwt__Key`. Demo accounts are created only in Development.
+- Teachers manage only their own courses and rosters. Students can see and leave their own enrollments. Admins can change roles, but not their own.
+- Swagger has an Authorize button. Docker: `docker compose up --build` runs SQL Server, API and web.
+
 ## Known issues
 
 - The development database `StudentHub` contains test rows from early test runs (before the test server got its own database). The benchmark data is unaffected because it was measured before those runs.
-- Demo accounts and the JWT signing key in `appsettings.json` are for development only.
-- The Angular project has no unit-test suite yet (the scaffolded spec was removed with `jsdom`).
+- Not yet done: merging the legacy `Student` table into `User`, and UI pagination through the stored procedures.
+- Frontend installs need `--legacy-peer-deps`. Angular unit tests must be run from PowerShell on Windows (drive-letter casing).
