@@ -1,3 +1,4 @@
+using Microsoft.OpenApi;
 using StudentHub.Auth;
 using StudentHub.Data;
 using StudentHub.Endpoints.Auth;
@@ -12,7 +13,22 @@ using System.Text.Json.Serialization;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+  options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+  {
+    Type = SecuritySchemeType.Http,
+    Scheme = "bearer",
+    BearerFormat = "JWT",
+    In = ParameterLocation.Header,
+    Name = "Authorization",
+    Description = "Paste the accessToken returned by POST /auth/login"
+  });
+  options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+  {
+    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+  });
+});
 
 // Errors are returned as RFC 9457 problem details, without exception details
 builder.Services.AddProblemDetails();

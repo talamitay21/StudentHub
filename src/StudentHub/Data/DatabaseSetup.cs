@@ -25,6 +25,10 @@ public static class DatabaseSetup
     DataContext context = scope.ServiceProvider.GetRequiredService<DataContext>();
     await context.Database.MigrateAsync();
     await DataSeeder.SeedAsync(context);
-    await DataSeeder.SeedDemoUsersAsync(context);
+    // Demo accounts with known passwords are created only for local development
+    if (app.Environment.IsDevelopment())
+    {
+      await DataSeeder.SeedDemoUsersAsync(context);
+    }
   }
 }

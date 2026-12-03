@@ -25,7 +25,7 @@ export default defineConfig({
       url: 'http://localhost:5182/health',
       reuseExistingServer: reuse,
       timeout: 240_000,
-      env: { ConnectionStrings__DefaultConnection: e2eConnection }
+      env: { ConnectionStrings__DefaultConnection: e2eConnection, ASPNETCORE_ENVIRONMENT: 'Development' }
     },
     {
       command: 'npx ng serve --port 4200',
