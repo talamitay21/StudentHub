@@ -1,4 +1,5 @@
 using StudentHub.Endpoints.Enrollments.ByCourse;
+using StudentHub.Endpoints.Enrollments.ByStudent;
 using StudentHub.Endpoints.Enrollments.Enroll;
 using StudentHub.Endpoints.Enrollments.Unenroll;
 
@@ -12,7 +13,8 @@ public static class EnrollmentEndpoints
       .WithTags("Enrollments")
       .MapPostEnroll()
       .MapDeleteUnenroll()
-      .MapGetByCourse();
+      .MapGetByCourse()
+      .MapGetByStudent();
     return app;
   }
 }
