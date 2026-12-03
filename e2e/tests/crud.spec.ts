@@ -48,7 +48,7 @@ test.describe('course, student and user management', () => {
 
     await page.getByTestId('student-name').fill(name);
     await page.getByTestId('student-email').fill(`${name.replace(/\s/g, '').toLowerCase()}@example.com`);
-    await page.getByTestId('student-create').click();
+    await page.getByTestId('student-save').click();
 
     await page.getByTestId('student-search').fill(name);
     await expect(page.getByTestId('students-table')).toContainText(name);

@@ -101,11 +101,79 @@ public class AuthTests(StudentsApiFactory factory) : IClassFixture<StudentsApiFa
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
   }
 
-  private async Task<int> CreateCourseAsync()
+  private async Task<int> CreateCourseAsync(int? teacherId = null)
   {
     HttpResponseMessage response = await factory.CreateClientAs(UserRole.Admin).PostAsJsonAsync("/course/create",
-      new { code = $"A-{Guid.NewGuid():N}"[..20], title = "Auth course", capacity = 10 }, CancellationToken);
+      new { code = $"A-{Guid.NewGuid():N}"[..20], title = "Auth course", teacherId, capacity = 10 }, CancellationToken);
     return (await response.ReadAsync<CourseResponse>(CancellationToken))!.Id;
+  }
+
+  [Fact]
+  public async Task Teacher_CannotEditCourseTheyDoNotTeach()
+  {
+    int otherTeacher = await CreateUserAsync(UserRole.Teacher);
+    int courseId = await CreateCourseAsync(teacherId: otherTeacher);
+
+    HttpResponseMessage response = await factory.CreateClientAs(UserRole.Teacher).PutAsJsonAsync("/course/update",
+      new { id = courseId, code = $"X-{Guid.NewGuid():N}"[..20], title = "Hijacked", capacity = 10 }, CancellationToken);
+
+    Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task Teacher_CanEditTheirOwnCourse()
+  {
+    int courseId = await CreateCourseAsync(teacherId: factory.DemoUserId(UserRole.Teacher));
+
+    HttpResponseMessage response = await factory.CreateClientAs(UserRole.Teacher).PutAsJsonAsync("/course/update",
+      new { id = courseId, code = $"O-{Guid.NewGuid():N}"[..20], title = "Own course", capacity = 10, teacherId = factory.DemoUserId(UserRole.Teacher) }, CancellationToken);
+
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task Teacher_CreatingACourse_BecomesItsTeacher()
+  {
+    HttpResponseMessage response = await factory.CreateClientAs(UserRole.Teacher).PostAsJsonAsync("/course/create",
+      new { code = $"T-{Guid.NewGuid():N}"[..20], title = "Mine", capacity = 10, teacherId = 999999 }, CancellationToken);
+
+    CourseResponse? course = await response.ReadAsync<CourseResponse>(CancellationToken);
+    Assert.Equal(factory.DemoUserId(UserRole.Teacher), course!.TeacherId);
+  }
+
+  [Fact]
+  public async Task Teacher_CannotViewRosterOfAnotherTeachersCourse()
+  {
+    int otherTeacher = await CreateUserAsync(UserRole.Teacher);
+    int courseId = await CreateCourseAsync(teacherId: otherTeacher);
+
+    HttpResponseMessage response = await factory.CreateClientAs(UserRole.Teacher).GetAsync($"/enrollment/by-course?courseId={courseId}", CancellationToken);
+
+    Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task Student_SeesOwnEnrollments_ButNotAnotherStudents()
+  {
+    int courseId = await CreateCourseAsync();
+    int studentId = factory.DemoUserId(UserRole.Student);
+    HttpClient student = factory.CreateClientAs(UserRole.Student);
+    await student.PostAsJsonAsync("/enrollment/enroll", new { studentId, courseId }, CancellationToken);
+
+    HttpResponseMessage own = await student.GetAsync($"/enrollment/by-student?studentId={studentId}", CancellationToken);
+    HttpResponseMessage other = await student.GetAsync($"/enrollment/by-student?studentId={factory.DemoUserId(UserRole.Admin)}", CancellationToken);
+    IReadOnlyList<EnrollmentResponse>? list = await own.ReadAsync<IReadOnlyList<EnrollmentResponse>>(CancellationToken);
+
+    Assert.Equal(HttpStatusCode.OK, own.StatusCode);
+    Assert.Contains(list!, enrollment => enrollment.CourseId == courseId);
+    Assert.Equal(HttpStatusCode.Forbidden, other.StatusCode);
+  }
+
+  private async Task<int> CreateUserAsync(UserRole role)
+  {
+    HttpResponseMessage response = await factory.CreateClientAs(UserRole.Admin).PostAsJsonAsync("/user/create",
+      new { email = $"t-{Guid.NewGuid():N}@example.com", password = "Passw0rd!", fullName = "Other Teacher", role = role.ToString() }, CancellationToken);
+    return (await response.ReadAsync<UserResponse>(CancellationToken))!.Id;
   }
 
   private static string DemoEmail(UserRole role) => StudentHub.Data.DataSeeder.DemoUsers.Single(user => user.Role == role).Email;

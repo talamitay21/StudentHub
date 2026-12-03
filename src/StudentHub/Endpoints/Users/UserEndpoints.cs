@@ -1,3 +1,4 @@
+using StudentHub.Endpoints.Users.ChangeRole;
 using StudentHub.Endpoints.Users.Create;
 using StudentHub.Endpoints.Users.GetAll;
 using StudentHub.Endpoints.Users.GetById;
@@ -12,7 +13,8 @@ public static class UserEndpoints
       .WithTags("Users")
       .MapPostCreateUser()
       .MapGetAllUsers()
-      .MapGetByIdUser();
+      .MapGetByIdUser()
+      .MapPutChangeRole();
     return app;
   }
 }

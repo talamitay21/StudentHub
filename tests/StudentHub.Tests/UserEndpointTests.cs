@@ -73,4 +73,29 @@ public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<Stude
 
     Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
   }
+
+
+  [Fact]
+  public async Task ChangeRole_UpdatesAnotherUsersRole()
+  {
+    UserResponse created = (await (await _client.PostAsJsonAsync("/user/create",
+      new { email = $"role-{Guid.NewGuid():N}@example.com", password = "Passw0rd!", fullName = "Role Target" }, CancellationToken))
+      .ReadAsync<UserResponse>(CancellationToken))!;
+
+    HttpResponseMessage response = await _client.PutAsJsonAsync("/user/change-role",
+      new { id = created.Id, role = "Teacher" }, CancellationToken);
+
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    UserResponse? updated = await response.ReadAsync<UserResponse>(CancellationToken);
+    Assert.Equal(UserRole.Teacher, updated!.Role);
+  }
+
+  [Fact]
+  public async Task ChangeRole_RejectsChangingOwnRole()
+  {
+    HttpResponseMessage response = await _client.PutAsJsonAsync("/user/change-role",
+      new { id = factory.DemoUserId(UserRole.Admin), role = "Student" }, CancellationToken);
+
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+  }
 }

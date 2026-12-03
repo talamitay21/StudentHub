@@ -51,20 +51,31 @@ flowchart LR
 | Students (read) | yes | yes | no |
 | Students (create, update, delete) | yes | no | no |
 | Courses (read) | yes | yes | yes |
-| Courses (create, update, delete) | yes | yes | no |
+| Courses (create, update, delete) | any course | own courses only | no |
 | Enroll a student | any student | no | only themselves |
 | Remove an enrollment | yes | no | only their own |
-| Course roster | yes | yes | no |
+| Course roster | any course | own courses only | no |
+| View own enrollments | yes | no | yes |
+| Change a user's role | yes (not their own) | no | no |
 
 Every endpoint requires a signed-in user unless it is public (`/auth/login`, `/health`, Swagger).
+
+## Quick start with Docker
+
+```bash
+docker compose up --build
+```
+
+This starts SQL Server, the API and the web app. Open http://localhost:8080 for the app and http://localhost:5182/swagger for the API. The compose stack runs the API in Development mode so the demo accounts exist.
 
 ## Repository layout
 
 ```
 src/StudentHub/     API: endpoints, MediatR commands and handlers, auth, EF Core, migrations
 tests/StudentHub.Tests/  xUnit integration and unit tests
-web/                Angular frontend
+web/                Angular frontend (unit tests in *.spec.ts)
 e2e/                Playwright end-to-end tests
+docker-compose.yml  SQL Server, API and web app as containers
 scripts/sql/        Seed script for the 100k-row benchmark data set
 tools/StudentHub.Benchmarks/  Benchmark runner for the SQL Server queries
 docs/               Benchmark write-up and raw results
@@ -124,9 +135,11 @@ The development database is seeded with one account per role. These passwords ar
 Settings live in `src/StudentHub/appsettings.json`:
 
 - `ConnectionStrings:DefaultConnection`: SQL Server connection string
-- `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key`, `Jwt:ExpiryMinutes`: token settings
+- `Jwt:Issuer`, `Jwt:Audience`, `Jwt:ExpiryMinutes`: token settings
 
-The `Jwt:Key` value in the repository is for development only. Set a real secret through configuration (for example `Jwt__Key` as an environment variable) in any other environment.
+The JWT signing key is set only in `appsettings.Development.json`. Outside Development the API refuses to start until a key is supplied, for example through the `Jwt__Key` environment variable (at least 32 characters). Demo accounts are created only in Development.
+
+Swagger UI has an **Authorize** button. Paste the `accessToken` from `POST /auth/login` to call protected endpoints.
 
 ## Running the tests
 
@@ -137,6 +150,15 @@ Requires the SQL Server container. Each test class creates its own database, mig
 ```bash
 dotnet test StudentHub.sln
 ```
+
+### Angular unit tests
+
+```bash
+cd web
+npm test
+```
+
+On Windows, run this from PowerShell. Git Bash can start the test runner with a lower-case drive letter, which breaks Vitest's module loading.
 
 ### End-to-end (Playwright)
 

@@ -63,6 +63,10 @@ jobs:
         working-directory: web
         run: npm run build -- --configuration production
 
+      - name: Run Angular unit tests
+        working-directory: web
+        run: npm test
+
       - name: Install Playwright dependencies
         working-directory: e2e
         run: |

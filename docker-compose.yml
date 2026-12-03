@@ -1,0 +1,39 @@
+# Local stack: SQL Server, API and web app.
+#   docker compose up --build
+# Web app: http://localhost:8080   API (Swagger): http://localhost:5182/swagger
+# The API runs in Development mode here, so the demo accounts from the README are created.
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "StudentHub!Dev2026"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'StudentHub!Dev2026' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: src/StudentHub/Dockerfile
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=sql,1433;Database=StudentHub;User Id=sa;Password=StudentHub!Dev2026;TrustServerCertificate=True;Encrypt=False"
+      Jwt__Key: "compose-only-signing-key-change-me-2026-studenthub"
+    ports:
+      - "5182:8080"
+
+  web:
+    build:
+      context: ./web
+    depends_on:
+      - api
+    ports:
+      - "8080:80"

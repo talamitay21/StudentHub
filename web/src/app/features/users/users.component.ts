@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { AppUser, Role } from '../../core/models';
 
 @Component({
@@ -30,18 +31,33 @@ import { AppUser, Role } from '../../core/models';
         <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
         <tbody>
           @for (user of users(); track user.id) {
-            <tr><td>{{ user.fullName }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td></tr>
+            <tr [attr.data-user-email]="user.email">
+              <td>{{ user.fullName }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <select [value]="user.role" [disabled]="user.id === myId()" (change)="changeRole(user, $any($event.target).value)" data-testid="user-role-change">
+                  <option value="Student">Student</option>
+                  <option value="Teacher">Teacher</option>
+                  <option value="Admin">Admin</option>
+                </select>
+                @if (user.id === myId()) { <span class="muted"> (you)</span> }
+              </td>
+            </tr>
           }
         </tbody>
       </table>
+      @if (roleError()) { <p class="error" data-testid="role-error">{{ roleError() }}</p> }
     </section>
   `
 })
 export class UsersComponent {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
 
+  protected readonly myId = computed(() => this.auth.user()?.id ?? null);
   protected readonly users = signal<AppUser[]>([]);
   protected readonly error = signal<string | null>(null);
+  protected readonly roleError = signal<string | null>(null);
   protected form: { fullName: string; email: string; password: string; role: Role } = {
     fullName: '', email: '', password: '', role: 'Student'
   };
@@ -59,6 +75,17 @@ export class UsersComponent {
       },
       error: (err: { status?: number }) =>
         this.error.set(err.status === 409 ? 'A user with this email already exists.' : 'Could not create the user.')
+    });
+  }
+
+  protected changeRole(user: AppUser, role: string): void {
+    this.roleError.set(null);
+    this.api.changeUserRole(user.id, role as Role).subscribe({
+      next: () => this.reload(),
+      error: () => {
+        this.roleError.set('Could not change the role.');
+        this.reload();
+      }
     });
   }
 
