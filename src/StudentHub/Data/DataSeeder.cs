@@ -1,4 +1,5 @@
-﻿using StudentHub.Models;
+using StudentHub.Auth;
+using StudentHub.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace StudentHub.Data;
@@ -15,6 +16,29 @@ public static class DataSeeder
     context.Students.AddRange(GetPreconfiguredStudents());
     await context.SaveChangesAsync(cancellationToken);
   }
+
+  /// <summary>
+  /// Creates one development account per role if its email is not taken yet. Passwords are for local demos only.
+  /// </summary>
+  public static async Task SeedDemoUsersAsync(DataContext context, CancellationToken cancellationToken = default)
+  {
+    foreach ((string email, string fullName, UserRole role, string password) in DemoUsers)
+    {
+      if (await context.Users.AnyAsync(user => user.Email == email, cancellationToken))
+      {
+        continue;
+      }
+      context.Users.Add(new User { Email = email, FullName = fullName, Role = role, PasswordHash = PasswordHashing.Hash(password) });
+    }
+    await context.SaveChangesAsync(cancellationToken);
+  }
+
+  public static readonly (string Email, string FullName, UserRole Role, string Password)[] DemoUsers =
+  [
+    ("admin@studenthub.local", "Demo Admin", UserRole.Admin, "Admin!Demo2026"),
+    ("teacher@studenthub.local", "Demo Teacher", UserRole.Teacher, "Teacher!Demo2026"),
+    ("student@studenthub.local", "Demo Student", UserRole.Student, "Student!Demo2026")
+  ];
 
   // Demo dataset
   private static IEnumerable<Student> GetPreconfiguredStudents() =>

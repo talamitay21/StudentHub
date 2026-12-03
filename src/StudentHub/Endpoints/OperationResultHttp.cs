@@ -15,6 +15,7 @@ public static class OperationResultHttp
       {
         OperationStatus.NotFound => StatusCodes.Status404NotFound,
         OperationStatus.Conflict => StatusCodes.Status409Conflict,
+        OperationStatus.Unauthorized => StatusCodes.Status401Unauthorized,
         _ => StatusCodes.Status400BadRequest
       });
 }

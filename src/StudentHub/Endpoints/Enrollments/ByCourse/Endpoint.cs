@@ -1,3 +1,4 @@
+using StudentHub.Auth;
 using StudentHub.Mediator.Queries;
 using StudentHub.Models;
 using MediatR;
@@ -11,6 +12,7 @@ public static class Endpoint
   {
     group.MapGet("by-course", async Task<Ok<IReadOnlyList<EnrollmentResponse>>> (int courseId, ISender sender, CancellationToken cancellationToken) =>
         TypedResults.Ok(await sender.Send(new GetEnrollmentsByCourseQuery(courseId), cancellationToken)))
+      .RequireAuthorization(Policies.AdminOrTeacher)
       .WithName("GetEnrollmentsByCourse")
       .WithSummary("Returns the students enrolled in a course");
     return group;

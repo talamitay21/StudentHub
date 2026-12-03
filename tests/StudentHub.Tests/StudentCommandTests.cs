@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using StudentHub.Models;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -9,7 +10,7 @@ namespace StudentHub.Tests;
 /// </summary>
 public class StudentCommandTests(StudentsApiFactory factory) : IClassFixture<StudentsApiFactory>
 {
-  private readonly HttpClient _client = factory.CreateClient();
+  private readonly HttpClient _client = factory.CreateClientAs(UserRole.Admin);
 
   private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

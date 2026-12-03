@@ -1,4 +1,5 @@
-﻿using StudentHub.Mediator.Queries;
+﻿using StudentHub.Auth;
+using StudentHub.Mediator.Queries;
 using StudentHub.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -13,6 +14,7 @@ public static class Endpoint
         await sender.Send(new GetStudentByNameQuery(name), cancellationToken) is { Count: > 0 } students
           ? TypedResults.Ok(students)
           : TypedResults.NotFound())
+      .RequireAuthorization(Policies.AdminOrTeacher)
       .WithName("GetStudentsByName")
       .WithSummary("Returns all students with the given name (names are not unique)");
     return group;

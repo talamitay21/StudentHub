@@ -1,3 +1,4 @@
+using StudentHub.Auth;
 using StudentHub.Mediator.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -12,6 +13,7 @@ public static class Endpoint
         await sender.Send(new DeleteCourseCommand(id), cancellationToken)
           ? TypedResults.Ok()
           : TypedResults.NotFound())
+      .RequireAuthorization(Policies.AdminOrTeacher)
       .WithName("DeleteCourse")
       .WithSummary("Deletes a course and its enrollments");
     return group;

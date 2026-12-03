@@ -1,4 +1,5 @@
-﻿using StudentHub.Models;
+﻿using StudentHub.Auth;
+using StudentHub.Models;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -12,6 +13,7 @@ public static class Endpoint
         await sender.Send(request.ToCommand(), cancellationToken) is { } student
           ? TypedResults.Ok(student)
           : TypedResults.NotFound())
+      .RequireAuthorization(Policies.AdminOnly)
       .WithName("UpdateStudent")
       .WithSummary("Updates a student")
       .ProducesValidationProblem();

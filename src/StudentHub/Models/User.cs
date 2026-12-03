@@ -19,6 +19,11 @@ public class User
   [StringLength(100)]
   public string FullName { get; set; } = string.Empty;
 
+  /// <summary>PBKDF2 hash of the password. Never returned by the API.</summary>
+  [Required]
+  [StringLength(256)]
+  public string PasswordHash { get; set; } = string.Empty;
+
   public UserRole Role { get; set; }
 
   public ICollection<Course> TeachingCourses { get; set; } = [];
