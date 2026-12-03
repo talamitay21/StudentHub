@@ -1,0 +1,8 @@
+{
+  "/auth/": { "target": "http://localhost:5182", "secure": false },
+  "/course/": { "target": "http://localhost:5182", "secure": false },
+  "/student/": { "target": "http://localhost:5182", "secure": false },
+  "/user/": { "target": "http://localhost:5182", "secure": false },
+  "/enrollment/": { "target": "http://localhost:5182", "secure": false },
+  "/health": { "target": "http://localhost:5182", "secure": false }
+}
