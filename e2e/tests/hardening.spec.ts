@@ -58,11 +58,13 @@ test.describe('hardened behaviour', () => {
     await expect(page.locator(`tr[data-student-name="${name} renamed"]`)).toBeVisible();
 
     await page.getByTestId('nav-users').click();
+    const roleEmail = `${unique('r')}@example.com`;
     await page.getByTestId('user-name').fill('Role Target');
-    await page.getByTestId('user-email').fill(`${unique('r')}@example.com`);
+    await page.getByTestId('user-email').fill(roleEmail);
     await page.getByTestId('user-password').fill('Passw0rd!');
     await page.getByTestId('user-create').click();
-    const userRow = page.locator('tr', { hasText: 'Role Target' });
+    const userRow = page.locator(`tr[data-user-email="${roleEmail}"]`);
+    await expect(userRow).toBeVisible();
     await userRow.getByTestId('user-role-change').selectOption('Teacher');
     await expect(userRow.getByTestId('user-role-change')).toHaveValue('Teacher');
   });
