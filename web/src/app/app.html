@@ -1,0 +1,19 @@
+@if (user(); as current) {
+  <header class="topbar">
+    <span class="brand">StudentHub</span>
+    <nav>
+      <a routerLink="/courses" routerLinkActive="active">Courses</a>
+      @if (current.role === 'Admin' || current.role === 'Teacher') {
+        <a routerLink="/students" routerLinkActive="active" data-testid="nav-students">Students</a>
+      }
+      @if (current.role === 'Admin') {
+        <a routerLink="/users" routerLinkActive="active" data-testid="nav-users">Users</a>
+      }
+    </nav>
+    <span class="who" data-testid="current-user">{{ current.fullName }} ({{ current.role }})</span>
+    <button type="button" class="link" (click)="logout()" data-testid="logout">Sign out</button>
+  </header>
+}
+<main>
+  <router-outlet />
+</main>
