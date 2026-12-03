@@ -1,4 +1,4 @@
-﻿using StudentHub.Data;
+using StudentHub.Data;
 using StudentHub.Mediator.Queries;
 using StudentHub.Models;
 using MediatR;
@@ -9,10 +9,10 @@ namespace StudentHub.Mediator.Handlers;
 public sealed class GetStudentByNameQueryHandler(DataContext context) : IRequestHandler<GetStudentByNameQuery, IReadOnlyList<StudentResponse>>
 {
   public async Task<IReadOnlyList<StudentResponse>> Handle(GetStudentByNameQuery request, CancellationToken cancellationToken) =>
-    await context.Students
+    await context.Users
       .AsNoTracking()
-      .Where(student => student.Name == request.Name)
-      .OrderBy(student => student.Id)
+      .Where(user => user.Role == UserRole.Student && user.FullName == request.Name)
+      .OrderBy(user => user.Id)
       .Select(StudentResponse.Projection)
       .ToListAsync(cancellationToken);
 }

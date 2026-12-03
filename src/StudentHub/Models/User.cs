@@ -26,6 +26,14 @@ public class User
 
   public UserRole Role { get; set; }
 
+  /// <summary>Student details; only used when Role is Student</summary>
+  [StringLength(200)]
+  public string? Address { get; set; }
+
+  public DateTime? DateOfBirth { get; set; }
+
+  public bool Active { get; set; } = true;
+
   public ICollection<Course> TeachingCourses { get; set; } = [];
 
   public ICollection<Enrollment> Enrollments { get; set; } = [];
