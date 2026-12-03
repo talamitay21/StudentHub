@@ -58,6 +58,18 @@ public class AuthTests(StudentsApiFactory factory) : IClassFixture<StudentsApiFa
   }
 
   [Fact]
+  public async Task Swagger_IsPublic_ButDataEndpointsStillRequireToken()
+  {
+    HttpClient anonymous = factory.CreateClientAs(null);
+
+    HttpResponseMessage swagger = await anonymous.GetAsync("/swagger/v1/swagger.json", CancellationToken);
+    HttpResponseMessage data = await anonymous.GetAsync("/course/get-all", CancellationToken);
+
+    Assert.Equal(HttpStatusCode.OK, swagger.StatusCode);
+    Assert.Equal(HttpStatusCode.Unauthorized, data.StatusCode);
+  }
+
+  [Fact]
   public async Task Student_CannotManageUsers()
   {
     HttpResponseMessage response = await factory.CreateClientAs(UserRole.Student).GetAsync("/user/get-all", CancellationToken);

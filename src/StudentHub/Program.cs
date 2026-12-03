@@ -89,11 +89,13 @@ await app.MigrateAndSeedDatabaseAsync();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-app.UseAuthentication();
-app.UseAuthorization();
 
+// Swagger is public documentation. It is registered before authentication so the role-policy fallback does not block it.
 app.UseSwagger();
 app.UseSwaggerUI();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapStudentEndpoints();

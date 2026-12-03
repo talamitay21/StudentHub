@@ -184,6 +184,14 @@ npx playwright test
 npx playwright show-report
 ```
 
+### Demo video
+
+`npm run demo` (in `e2e/`) records a captioned walkthrough of the app to `e2e/demo-output/`. It starts fresh API and web servers on a new, empty database each run, so the recording shows only the demo data. Convert the recording to MP4 with ffmpeg:
+
+```bash
+ffmpeg -i e2e/demo-output/<run>/video.webm -c:v libx264 -crf 23 -pix_fmt yuv420p e2e/demo-output/studenthub-walkthrough.mp4
+```
+
 ### Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It builds the backend and the Angular app, starts a SQL Server service container, applies migrations, runs the xUnit tests and the Playwright suite, and uploads the Playwright HTML report as the `playwright-report` artifact.

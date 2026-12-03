@@ -2,3 +2,6 @@
 /playwright-report
 /test-results
 /blob-report
+
+# Demo recording output (videos are shared by hand, not committed)
+demo-output/
