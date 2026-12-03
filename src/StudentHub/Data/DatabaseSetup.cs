@@ -17,7 +17,7 @@ public static class DatabaseSetup
   }
 
   /// <summary>
-  /// Applies pending migrations and seeds the demo students into an empty database
+  /// Applies pending migrations and seeds the demo students and demo accounts
   /// </summary>
   public static async Task MigrateAndSeedDatabaseAsync(this WebApplication app)
   {
@@ -25,5 +25,6 @@ public static class DatabaseSetup
     DataContext context = scope.ServiceProvider.GetRequiredService<DataContext>();
     await context.Database.MigrateAsync();
     await DataSeeder.SeedAsync(context);
+    await DataSeeder.SeedDemoUsersAsync(context);
   }
 }

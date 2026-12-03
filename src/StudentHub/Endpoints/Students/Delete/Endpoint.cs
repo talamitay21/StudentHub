@@ -1,4 +1,5 @@
-﻿using StudentHub.Mediator.Commands;
+﻿using StudentHub.Auth;
+using StudentHub.Mediator.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -12,6 +13,7 @@ public static class Endpoint
         await sender.Send(new DeleteStudentCommand(id), cancellationToken)
           ? TypedResults.Ok()
           : TypedResults.NotFound())
+      .RequireAuthorization(Policies.AdminOnly)
       .WithName("DeleteStudent")
       .WithSummary("Deletes a student");
     return group;

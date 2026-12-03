@@ -6,7 +6,7 @@ namespace StudentHub.Tests;
 
 public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<StudentsApiFactory>
 {
-  private readonly HttpClient _client = factory.CreateClient();
+  private readonly HttpClient _client = factory.CreateClientAs(UserRole.Admin);
 
   private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -14,7 +14,7 @@ public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<Stude
   public async Task Create_ReturnsUser_WithRequestedRole()
   {
     HttpResponseMessage response = await _client.PostAsJsonAsync("/user/create",
-      new { email = "teacher.one@example.com", fullName = "Teresa One", role = "Teacher" }, CancellationToken);
+      new { email = "teacher.one@example.com", password = "Passw0rd!", fullName = "Teresa One", role = "Teacher" }, CancellationToken);
 
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     UserResponse? user = await response.ReadAsync<UserResponse>(CancellationToken);
@@ -26,7 +26,7 @@ public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<Stude
   public async Task Create_DefaultsToStudentRole()
   {
     HttpResponseMessage response = await _client.PostAsJsonAsync("/user/create",
-      new { email = "default.role@example.com", fullName = "Default Role" }, CancellationToken);
+      new { email = "default.role@example.com", password = "Passw0rd!", fullName = "Default Role" }, CancellationToken);
 
     UserResponse? user = await response.ReadAsync<UserResponse>(CancellationToken);
     Assert.Equal(UserRole.Student, user!.Role);
@@ -35,10 +35,10 @@ public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<Stude
   [Fact]
   public async Task Create_ReturnsConflict_ForDuplicateEmail()
   {
-    await _client.PostAsJsonAsync("/user/create", new { email = "dupe@example.com", fullName = "First Dupe" }, CancellationToken);
+    await _client.PostAsJsonAsync("/user/create", new { email = "dupe@example.com", password = "Passw0rd!", fullName = "First Dupe" }, CancellationToken);
 
     HttpResponseMessage response = await _client.PostAsJsonAsync("/user/create",
-      new { email = "dupe@example.com", fullName = "Second Dupe" }, CancellationToken);
+      new { email = "dupe@example.com", password = "Passw0rd!", fullName = "Second Dupe" }, CancellationToken);
 
     Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
   }
@@ -47,7 +47,7 @@ public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<Stude
   public async Task Create_ReturnsValidationProblem_ForInvalidEmail()
   {
     HttpResponseMessage response = await _client.PostAsJsonAsync("/user/create",
-      new { email = "not-an-email", fullName = "Bad Email" }, CancellationToken);
+      new { email = "not-an-email", password = "Passw0rd!", fullName = "Bad Email" }, CancellationToken);
 
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
   }
@@ -56,7 +56,7 @@ public class UserEndpointTests(StudentsApiFactory factory) : IClassFixture<Stude
   public async Task GetAll_FiltersByRole()
   {
     string suffix = Guid.NewGuid().ToString("N")[..8];
-    await _client.PostAsJsonAsync("/user/create", new { email = $"admin-{suffix}@example.com", fullName = "Admin User", role = "Admin" }, CancellationToken);
+    await _client.PostAsJsonAsync("/user/create", new { email = $"admin-{suffix}@example.com", password = "Passw0rd!", fullName = "Admin User", role = "Admin" }, CancellationToken);
 
     HttpResponseMessage response = await _client.GetAsync("/user/get-all?role=Admin", CancellationToken);
     IReadOnlyList<UserResponse>? admins = await response.ReadAsync<IReadOnlyList<UserResponse>>(CancellationToken);

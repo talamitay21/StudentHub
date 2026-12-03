@@ -8,7 +8,7 @@ namespace StudentHub.Tests;
 
 public class StoredProcedureTests(StudentsApiFactory factory) : IClassFixture<StudentsApiFactory>
 {
-  private readonly HttpClient _client = factory.CreateClient();
+  private readonly HttpClient _client = factory.CreateClientAs(UserRole.Admin);
 
   private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -23,7 +23,7 @@ public class StoredProcedureTests(StudentsApiFactory factory) : IClassFixture<St
     for (int i = 0; i < requests; i++)
     {
       UserResponse user = (await (await _client.PostAsJsonAsync("/user/create",
-        new { email = $"contend{i}-{Guid.NewGuid():N}@example.com", fullName = $"Contender {i}" }, CancellationToken)).ReadAsync<UserResponse>(CancellationToken))!;
+        new { email = $"contend{i}-{Guid.NewGuid():N}@example.com", password = "Passw0rd!", fullName = $"Contender {i}" }, CancellationToken)).ReadAsync<UserResponse>(CancellationToken))!;
       students.Add(user.Id);
     }
 
@@ -42,7 +42,7 @@ public class StoredProcedureTests(StudentsApiFactory factory) : IClassFixture<St
     string prefix = "Pagerx" + Guid.NewGuid().ToString("N")[..6];
     for (int i = 0; i < 5; i++)
     {
-      await _client.PostAsJsonAsync("/user/create", new { email = $"{prefix}-{i}-{Guid.NewGuid():N}@example.com", fullName = $"{prefix} {i}" }, CancellationToken);
+      await _client.PostAsJsonAsync("/user/create", new { email = $"{prefix}-{i}-{Guid.NewGuid():N}@example.com", password = "Passw0rd!", fullName = $"{prefix} {i}" }, CancellationToken);
     }
 
     await using SqlConnection connection = new(factory.ConnectionString);

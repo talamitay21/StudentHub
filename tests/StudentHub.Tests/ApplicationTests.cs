@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using StudentHub.Models;
 using StudentHub.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +23,7 @@ public class ApplicationTests(StudentsApiFactory factory) : IClassFixture<Studen
   [Fact]
   public async Task Health_ReportsHealthy()
   {
-    string health = await factory.CreateClient().GetStringAsync("/health", CancellationToken);
+    string health = await factory.CreateClientAs(UserRole.Admin).GetStringAsync("/health", CancellationToken);
 
     Assert.Equal("Healthy", health);
   }
@@ -41,7 +42,7 @@ public class ApplicationTests(StudentsApiFactory factory) : IClassFixture<Studen
   [Fact]
   public async Task Swagger_DescribesEveryStudentEndpoint()
   {
-    string swagger = await factory.CreateClient().GetStringAsync("/swagger/v1/swagger.json", CancellationToken);
+    string swagger = await factory.CreateClientAs(UserRole.Admin).GetStringAsync("/swagger/v1/swagger.json", CancellationToken);
 
     foreach (string path in new[] { "get-all", "get-by-id", "get-by-name", "create", "update", "delete" })
     {

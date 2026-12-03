@@ -6,7 +6,7 @@ namespace StudentHub.Tests;
 
 public class EnrollmentEndpointTests(StudentsApiFactory factory) : IClassFixture<StudentsApiFactory>
 {
-  private readonly HttpClient _client = factory.CreateClient();
+  private readonly HttpClient _client = factory.CreateClientAs(UserRole.Admin);
 
   private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -93,7 +93,7 @@ public class EnrollmentEndpointTests(StudentsApiFactory factory) : IClassFixture
   private async Task<int> CreateUserAsync(string prefix, string fullName, string role)
   {
     HttpResponseMessage response = await _client.PostAsJsonAsync("/user/create",
-      new { email = $"{prefix}-{Guid.NewGuid():N}@example.com", fullName, role }, CancellationToken);
+      new { email = $"{prefix}-{Guid.NewGuid():N}@example.com", password = "Passw0rd!", fullName, role }, CancellationToken);
     return (await response.ReadAsync<UserResponse>(CancellationToken))!.Id;
   }
 

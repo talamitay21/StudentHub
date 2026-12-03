@@ -1,3 +1,4 @@
+using StudentHub.Auth;
 using StudentHub.Mediator.Queries;
 using StudentHub.Models;
 using MediatR;
@@ -13,6 +14,7 @@ public static class Endpoint
         await sender.Send(new GetUserByIdQuery(id), cancellationToken) is { } user
           ? TypedResults.Ok(user)
           : TypedResults.NotFound())
+      .RequireAuthorization(Policies.AdminOnly)
       .WithName("GetUserById")
       .WithSummary("Returns the user with the given id");
     return group;

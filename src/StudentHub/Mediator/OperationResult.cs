@@ -5,7 +5,8 @@ public enum OperationStatus
   Success,
   NotFound,
   Conflict,
-  Invalid
+  Invalid,
+  Unauthorized
 }
 
 /// <summary>
@@ -20,4 +21,6 @@ public sealed record OperationResult<T>(OperationStatus Status, T? Value = defau
   public static OperationResult<T> Conflict(string error) => new(OperationStatus.Conflict, default, error);
 
   public static OperationResult<T> Invalid(string error) => new(OperationStatus.Invalid, default, error);
+
+  public static OperationResult<T> Unauthorized(string error) => new(OperationStatus.Unauthorized, default, error);
 }

@@ -1,8 +1,11 @@
+using StudentHub.Auth;
 using StudentHub.Data;
+using StudentHub.Endpoints.Auth;
 using StudentHub.Endpoints.Courses;
 using StudentHub.Endpoints.Enrollments;
 using StudentHub.Endpoints.Students;
 using StudentHub.Endpoints.Users;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -31,6 +34,23 @@ string connectionString = DatabaseSetup.ResolveConnectionString(
 builder.Services.AddDbContext<DataContext>(options =>
   options.UseSqlServer(connectionString, sql => sql.CommandTimeout(60)));
 
+// JWT settings come from the "Jwt" configuration section and are validated at startup
+builder.Services.AddOptions<JwtOptions>()
+  .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+  .ValidateDataAnnotations()
+  .ValidateOnStart();
+JwtOptions jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+builder.Services.AddSingleton<TokenService>();
+
+// Bearer tokens; the role claim is read as "role" and the name claim as "name"
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+  .AddJwtBearer(options =>
+  {
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters = TokenService.ValidationParameters(jwtOptions);
+  });
+builder.Services.AddAuthorization(Policies.Configure);
+
 // Registers the command and query handlers
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Program>());
 
@@ -43,18 +63,22 @@ await app.MigrateAndSeedDatabaseAsync();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseSwagger();
 app.UseSwaggerUI();
 
+app.MapAuthEndpoints();
 app.MapStudentEndpoints();
 app.MapUserEndpoints();
 app.MapCourseEndpoints();
 app.MapEnrollmentEndpoints();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 // Redirection to Swagger UI
 app.MapGet("/", () => Results.Redirect("/swagger/index.html"))
+  .AllowAnonymous()
   .ExcludeFromDescription();
 
 await app.RunAsync();

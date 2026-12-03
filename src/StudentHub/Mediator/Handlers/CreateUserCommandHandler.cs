@@ -1,3 +1,4 @@
+using StudentHub.Auth;
 using StudentHub.Data;
 using StudentHub.Mediator.Commands;
 using StudentHub.Models;
@@ -16,7 +17,13 @@ public sealed class CreateUserCommandHandler(DataContext context) : IRequestHand
       return OperationResult<UserResponse>.Conflict($"A user with email '{request.Email}' already exists.");
     }
 
-    User user = new() { Email = request.Email, FullName = request.FullName, Role = request.Role };
+    User user = new()
+    {
+      Email = request.Email,
+      FullName = request.FullName,
+      Role = request.Role,
+      PasswordHash = PasswordHashing.Hash(request.Password)
+    };
     context.Users.Add(user);
     await context.SaveChangesAsync(cancellationToken);
     return OperationResult<UserResponse>.Success(UserResponse.From(user));

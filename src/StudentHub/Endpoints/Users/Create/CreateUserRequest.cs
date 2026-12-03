@@ -14,5 +14,8 @@ public sealed record CreateUserRequest
 
   public UserRole Role { get; init; } = UserRole.Student;
 
-  public CreateUserCommand ToCommand() => new(Email, FullName, Role);
+  [Required, StringLength(100, MinimumLength = 8)]
+  public string Password { get; init; } = string.Empty;
+
+  public CreateUserCommand ToCommand() => new(Email, FullName, Role, Password);
 }
