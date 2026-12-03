@@ -19,6 +19,11 @@ export interface StudentInput {
   active: boolean;
 }
 
+
+export interface StudentUpdateInput extends StudentInput {
+  id: number;
+}
+
 export interface UserInput {
   email: string;
   fullName: string;
@@ -79,5 +84,21 @@ export class ApiService {
 
   enrollmentsByCourse(courseId: number): Observable<Enrollment[]> {
     return this.http.get<Enrollment[]>('/enrollment/by-course', { params: new HttpParams().set('courseId', courseId) });
+  }
+
+  updateStudent(input: StudentUpdateInput): Observable<Student> {
+    return this.http.put<Student>('/student/update', input);
+  }
+
+  deleteStudent(id: number): Observable<unknown> {
+    return this.http.delete('/student/delete', { params: new HttpParams().set('id', id) });
+  }
+
+  changeUserRole(id: number, role: Role): Observable<AppUser> {
+    return this.http.put<AppUser>('/user/change-role', { id, role });
+  }
+
+  enrollmentsByStudent(studentId: number): Observable<Enrollment[]> {
+    return this.http.get<Enrollment[]>('/enrollment/by-student', { params: new HttpParams().set('studentId', studentId) });
   }
 }

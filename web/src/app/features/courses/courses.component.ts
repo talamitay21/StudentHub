@@ -11,7 +11,7 @@ import { AppUser, Course, Enrollment } from '../../core/models';
   template: `
     <h1>Courses</h1>
 
-    @if (canManageCourses()) {
+    @if (canCreateCourses()) {
       <section class="card">
         <h2>{{ editingId() ? 'Edit course' : 'Add course' }}</h2>
         <form class="form-grid" (ngSubmit)="save()">
@@ -19,6 +19,16 @@ import { AppUser, Course, Enrollment } from '../../core/models';
           <label>Title <input name="title" [(ngModel)]="form.title" required maxlength="200" data-testid="course-title" /></label>
           <label>Capacity <input name="capacity" type="number" min="1" [(ngModel)]="form.capacity" required data-testid="course-capacity" /></label>
           <label>Description <input name="description" [(ngModel)]="form.description" /></label>
+          @if (isAdmin()) {
+            <label>Teacher
+              <select name="teacher" [(ngModel)]="form.teacherId" data-testid="course-teacher">
+                <option [ngValue]="null">No teacher</option>
+                @for (teacher of teachers(); track teacher.id) {
+                  <option [ngValue]="teacher.id">{{ teacher.fullName }}</option>
+                }
+              </select>
+            </label>
+          }
           <div class="actions">
             <button type="submit" class="primary" data-testid="course-save">{{ editingId() ? 'Save' : 'Add' }}</button>
             @if (editingId()) { <button type="button" class="small" (click)="cancelEdit()">Cancel</button> }
@@ -47,13 +57,9 @@ import { AppUser, Course, Enrollment } from '../../core/models';
                 @if (isAdmin() && students().length) {
                   <button class="small" (click)="enrollPicked(course)" data-testid="enroll-picked">Enroll selected student</button>
                 }
-                @if (canManageCourses()) {
+                @if (canManage(course)) {
                   <button class="small" (click)="startEdit(course)" data-testid="course-edit">Edit</button>
-                }
-                @if (canManageCourses()) {
                   <button class="small danger" (click)="remove(course)" data-testid="course-delete">Delete</button>
-                }
-                @if (canManageCourses()) {
                   <button class="small" (click)="showRoster(course)" data-testid="course-roster">Roster</button>
                 }
               </td>
@@ -65,6 +71,26 @@ import { AppUser, Course, Enrollment } from '../../core/models';
       </table>
       @if (actionError()) { <p class="error" data-testid="courses-error">{{ actionError() }}</p> }
     </section>
+
+    @if (isStudent()) {
+      <section class="card" data-testid="my-enrollments">
+        <h2>My enrollments</h2>
+        <table>
+          <thead><tr><th>Course</th><th>Enrolled on</th><th></th></tr></thead>
+          <tbody>
+            @for (row of myEnrollments(); track row.id) {
+              <tr [attr.data-my-course]="row.courseCode">
+                <td>{{ row.courseCode }}</td>
+                <td>{{ row.enrolledOn | date: 'mediumDate' }}</td>
+                <td><button class="small danger" (click)="leave(row)" data-testid="leave-course">Leave</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" class="muted">You are not enrolled in any course.</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
 
     @if (isAdmin()) {
       <section class="card">
@@ -110,6 +136,8 @@ export class CoursesComponent {
 
   protected readonly courses = signal<Course[]>([]);
   protected readonly students = signal<AppUser[]>([]);
+  protected readonly teachers = signal<AppUser[]>([]);
+  protected readonly myEnrollments = signal<Enrollment[]>([]);
   protected readonly editingId = signal<number | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
@@ -117,17 +145,31 @@ export class CoursesComponent {
   protected readonly rosterTitle = signal('');
 
   protected readonly isAdmin = computed(() => this.auth.user()?.role === 'Admin');
+  protected readonly isTeacher = computed(() => this.auth.user()?.role === 'Teacher');
   protected readonly isStudent = computed(() => this.auth.user()?.role === 'Student');
-  protected readonly canManageCourses = computed(() => ['Admin', 'Teacher'].includes(this.auth.user()?.role ?? ''));
+  protected readonly canCreateCourses = computed(() => this.isAdmin() || this.isTeacher());
 
-  protected form = { code: '', title: '', description: '', capacity: 30 };
+  protected form: { code: string; title: string; description: string; capacity: number; teacherId: number | null } = this.blankForm();
   protected pickedStudentId: number | null = null;
 
   constructor() {
     this.reload();
     if (this.isAdmin()) {
       this.api.users('Student').subscribe((list) => this.students.set(list));
+      this.api.users('Teacher').subscribe((list) => this.teachers.set(list));
     }
+    if (this.isStudent()) {
+      this.reloadMyEnrollments();
+    }
+  }
+
+  /** Admins manage every course; teachers only the ones they teach */
+  protected canManage(course: Course): boolean {
+    const user = this.auth.user();
+    if (!user) {
+      return false;
+    }
+    return user.role === 'Admin' || (user.role === 'Teacher' && course.teacherId === user.id);
   }
 
   protected save(): void {
@@ -136,7 +178,7 @@ export class CoursesComponent {
       code: this.form.code,
       title: this.form.title,
       description: this.form.description || null,
-      teacherId: null,
+      teacherId: this.isAdmin() ? this.form.teacherId : null,
       capacity: Number(this.form.capacity)
     };
     const id = this.editingId();
@@ -153,12 +195,18 @@ export class CoursesComponent {
 
   protected startEdit(course: Course): void {
     this.editingId.set(course.id);
-    this.form = { code: course.code, title: course.title, description: course.description ?? '', capacity: course.capacity };
+    this.form = {
+      code: course.code,
+      title: course.title,
+      description: course.description ?? '',
+      capacity: course.capacity,
+      teacherId: course.teacherId
+    };
   }
 
   protected cancelEdit(): void {
     this.editingId.set(null);
-    this.form = { code: '', title: '', description: '', capacity: 30 };
+    this.form = this.blankForm();
   }
 
   protected remove(course: Course): void {
@@ -186,7 +234,10 @@ export class CoursesComponent {
 
   protected showRoster(course: Course): void {
     this.rosterTitle.set(`${course.code} ${course.title}`);
-    this.api.enrollmentsByCourse(course.id).subscribe((list) => this.roster.set(list));
+    this.api.enrollmentsByCourse(course.id).subscribe({
+      next: (list) => this.roster.set(list),
+      error: () => this.actionError.set('Could not load the roster.')
+    });
   }
 
   protected unenroll(row: Enrollment): void {
@@ -200,14 +251,45 @@ export class CoursesComponent {
     });
   }
 
+  protected leave(row: Enrollment): void {
+    const studentId = this.auth.user()?.id;
+    if (studentId === undefined) {
+      return;
+    }
+    this.actionError.set(null);
+    this.api.unenroll(studentId, row.courseId).subscribe({
+      next: () => {
+        this.reloadMyEnrollments();
+        this.reload();
+      },
+      error: () => this.actionError.set('Could not leave the course.')
+    });
+  }
+
   private enroll(studentId: number, course: Course): void {
     this.actionError.set(null);
     this.api.enroll(studentId, course.id).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.reload();
+        if (this.isStudent()) {
+          this.reloadMyEnrollments();
+        }
+      },
       error: (err: { status?: number }) => this.actionError.set(
         err.status === 409 ? `Could not enroll: ${course.code} is full or already joined.` : 'Could not enroll.'
       )
     });
+  }
+
+  private reloadMyEnrollments(): void {
+    const studentId = this.auth.user()?.id;
+    if (studentId !== undefined) {
+      this.api.enrollmentsByStudent(studentId).subscribe((list) => this.myEnrollments.set(list));
+    }
+  }
+
+  private blankForm() {
+    return { code: '', title: '', description: '', capacity: 30, teacherId: null as number | null };
   }
 
   private reload(): void {

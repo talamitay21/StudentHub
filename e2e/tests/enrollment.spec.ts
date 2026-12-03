@@ -54,10 +54,15 @@ test.describe('enrollment workflow', () => {
     await expect(page.getByTestId('roster')).toContainText('No students enrolled.');
   });
 
-  test('teacher can open a roster but cannot remove students', async ({ page }) => {
+  test('teacher can open a roster of their own course but cannot remove students', async ({ page }) => {
     const code = unique('T').slice(0, 20).toUpperCase();
     await signIn(page, demo.admin.email, demo.admin.password);
-    await createCourse(page, code, 20);
+    await page.getByTestId('course-code').fill(code);
+    await page.getByTestId('course-title').fill(`Course ${code}`);
+    await page.getByTestId('course-capacity').fill('20');
+    await page.getByTestId('course-teacher').selectOption({ label: 'Demo Teacher' });
+    await page.getByTestId('course-save').click();
+    await expect(page.locator(`tr[data-course-code="${code}"]`)).toBeVisible();
 
     await signIn(page, demo.teacher.email, demo.teacher.password);
     await page.locator(`tr[data-course-code="${code}"]`).getByTestId('course-roster').click();
