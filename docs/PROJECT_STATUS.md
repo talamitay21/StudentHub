@@ -41,5 +41,6 @@ All eight roadmap milestones are complete and merged to `main`. CI passes on `ma
 ## Known issues
 
 - The development database `StudentHub` contains test rows from early test runs (before the test server got its own database). The benchmark data is unaffected because it was measured before those runs.
-- Not yet done: merging the legacy `Student` table into `User`, and UI pagination through the stored procedures.
+- The legacy `Student` table is merged into `User` (students are users with the Student role). The development database had 70 old student rows: 11 were copied as new users, and 59 were skipped because their emails already existed in `Users`. The old rows were not checked before the table was dropped.
+- Users and students lists are paged. Users use the `usp_SearchUsers` stored procedure.
 - Frontend installs need `--legacy-peer-deps`. Angular unit tests must be run from PowerShell on Windows (drive-letter casing).

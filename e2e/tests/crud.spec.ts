@@ -55,16 +55,18 @@ test.describe('course, student and user management', () => {
   });
 
   test('admin creates a user and sees them in the users table', async ({ page }) => {
+    const name = unique('Created ');
     const email = `${unique('u')}@example.com`;
     await signIn(page, demo.admin.email, demo.admin.password);
     await page.getByTestId('nav-users').click();
 
-    await page.getByTestId('user-name').fill('Created By Test');
+    await page.getByTestId('user-name').fill(name);
     await page.getByTestId('user-email').fill(email);
     await page.getByTestId('user-password').fill('Passw0rd!');
     await page.getByTestId('user-role').selectOption('Teacher');
     await page.getByTestId('user-create').click();
 
+    await page.getByTestId('users-search').fill(name);
     await expect(page.getByTestId('users-table')).toContainText(email);
   });
 });

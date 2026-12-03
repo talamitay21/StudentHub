@@ -19,15 +19,19 @@ public class StudentQueryTests(StudentsApiFactory factory) : IClassFixture<Stude
     List<StudentDto>? students = await _client.GetFromJsonAsync<List<StudentDto>>("/student/get-all", CancellationToken);
 
     Assert.NotNull(students);
-    Assert.Equal(["Alan Ford", "Anitta Goldman", "Jim Beam", "Suzanne White", "Tonny Blatt"], students.Select(s => s.Name));
+    // The demo student account is a student too, so it appears in the list
+    Assert.Equal(["Alan Ford", "Anitta Goldman", "Demo Student", "Jim Beam", "Suzanne White", "Tonny Blatt"], students.Select(s => s.Name));
   }
 
   [Fact]
   public async Task GetById_ReturnsStudent()
   {
-    StudentDto? student = await _client.GetFromJsonAsync<StudentDto>("/student/get-by-id?id=1", CancellationToken);
+    List<StudentDto>? byName = await _client.GetFromJsonAsync<List<StudentDto>>("/student/get-by-name?name=Tonny%20Blatt", CancellationToken);
+    StudentDto expected = Assert.Single(byName!);
 
-    Assert.Equal(new StudentDto(1, "Tonny Blatt", "Str. 1c", "tony@gmail.com", new DateTime(1991, 10, 7), true), student);
+    StudentDto? student = await _client.GetFromJsonAsync<StudentDto>($"/student/get-by-id?id={expected.Id}", CancellationToken);
+
+    Assert.Equal(new StudentDto(expected.Id, "Tonny Blatt", "Str. 1c", "tony@gmail.com", new DateTime(1991, 10, 7), true), student);
   }
 
   [Fact]

@@ -5,8 +5,6 @@ namespace StudentHub.Data;
 
 public class DataContext(DbContextOptions<DataContext> options) : DbContext(options)
 {
-  public DbSet<Student> Students { get; set; } = null!;
-
   public DbSet<User> Users { get; set; } = null!;
 
   public DbSet<Course> Courses { get; set; } = null!;
@@ -21,6 +19,7 @@ public class DataContext(DbContextOptions<DataContext> options) : DbContext(opti
       entity.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
       // Rows created before authentication existed get an empty hash, which can never sign in
       entity.Property(user => user.PasswordHash).HasMaxLength(256).HasDefaultValue(string.Empty);
+      entity.Property(user => user.Active).HasDefaultValue(true);
     });
 
     modelBuilder.Entity<Course>(entity =>

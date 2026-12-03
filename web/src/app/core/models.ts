@@ -48,3 +48,11 @@ export interface AppUser {
   fullName: string;
   role: Role;
 }
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}

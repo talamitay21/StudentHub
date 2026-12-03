@@ -50,6 +50,7 @@ test.describe('hardened behaviour', () => {
     await page.getByTestId('student-email').fill(email);
     await page.getByTestId('student-save').click();
 
+    await page.getByTestId('student-search').fill(name);
     const row = page.locator(`tr[data-student-name="${name}"]`);
     await expect(row).toBeVisible();
     await row.getByTestId('student-edit').click();
@@ -58,11 +59,13 @@ test.describe('hardened behaviour', () => {
     await expect(page.locator(`tr[data-student-name="${name} renamed"]`)).toBeVisible();
 
     await page.getByTestId('nav-users').click();
+    const roleName = unique('Role ');
     const roleEmail = `${unique('r')}@example.com`;
-    await page.getByTestId('user-name').fill('Role Target');
+    await page.getByTestId('user-name').fill(roleName);
     await page.getByTestId('user-email').fill(roleEmail);
     await page.getByTestId('user-password').fill('Passw0rd!');
     await page.getByTestId('user-create').click();
+    await page.getByTestId('users-search').fill(roleName);
     const userRow = page.locator(`tr[data-user-email="${roleEmail}"]`);
     await expect(userRow).toBeVisible();
     await userRow.getByTestId('user-role-change').selectOption('Teacher');
@@ -72,8 +75,22 @@ test.describe('hardened behaviour', () => {
   test('admin cannot change their own role in the UI', async ({ page }) => {
     await signIn(page, demo.admin.email, demo.admin.password);
     await page.getByTestId('nav-users').click();
+    await page.getByTestId('users-search').fill(demo.admin.name);
 
     const ownRow = page.locator(`tr[data-user-email="${demo.admin.email}"]`);
     await expect(ownRow.getByTestId('user-role-change')).toBeDisabled();
+  });
+
+  test('the users list pages through results with Next and Previous', async ({ page }) => {
+    await signIn(page, demo.admin.email, demo.admin.password);
+    await page.getByTestId('nav-users').click();
+
+    await expect(page.getByTestId('page-info')).toContainText('Page 1 of');
+    await expect(page.getByTestId('page-prev')).toBeDisabled();
+    await page.getByTestId('page-next').click();
+
+    await expect(page.getByTestId('page-info')).toContainText('Page 2 of');
+    await page.getByTestId('page-prev').click();
+    await expect(page.getByTestId('page-info')).toContainText('Page 1 of');
   });
 });

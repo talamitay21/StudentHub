@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Student } from '../../core/models';
+import { PageState } from '../../core/shared-pager';
 
 type StudentForm = { name: string; email: string; address: string; dateOfBirth: string; active: boolean };
 
@@ -29,13 +30,13 @@ type StudentForm = { name: string; email: string; address: string; dateOfBirth: 
       </section>
     }
     <section class="card">
-      <label>Search by name
-        <input name="search" [(ngModel)]="search" data-testid="student-search" />
+      <label>Name starts with
+        <input name="search" [(ngModel)]="search" (ngModelChange)="onSearch()" data-testid="student-search" />
       </label>
       <table data-testid="students-table">
         <thead><tr><th>Name</th><th>Email</th><th>Address</th><th>Date of birth</th><th>Active</th>@if (isAdmin()) {<th></th>}</tr></thead>
         <tbody>
-          @for (student of filtered(); track student.id) {
+          @for (student of students(); track student.id) {
             <tr [attr.data-student-name]="student.name">
               <td>{{ student.name }}</td><td>{{ student.email }}</td><td>{{ student.address }}</td>
               <td>{{ student.dateOfBirth }}</td><td>{{ student.active ? 'Yes' : 'No' }}</td>
@@ -47,10 +48,15 @@ type StudentForm = { name: string; email: string; address: string; dateOfBirth: 
               }
             </tr>
           } @empty {
-            <tr><td colspan="6" class="muted">No students found.</td></tr>
+            <tr><td [attr.colspan]="isAdmin() ? 6 : 5" class="muted">No students found.</td></tr>
           }
         </tbody>
       </table>
+      <div class="pager">
+        <button class="small" [disabled]="!pager.canPrevious" (click)="go(-1)" data-testid="page-prev">Previous</button>
+        <span class="muted" data-testid="page-info">Page {{ pager.page }} of {{ pager.totalPages }} ({{ pager.totalCount }} students)</span>
+        <button class="small" [disabled]="!pager.canNext" (click)="go(1)" data-testid="page-next">Next</button>
+      </div>
     </section>
   `,
   styles: `.check { flex-direction: row; align-items: center; }`
@@ -63,16 +69,22 @@ export class StudentsComponent {
   protected readonly students = signal<Student[]>([]);
   protected readonly editingId = signal<number | null>(null);
   protected readonly error = signal<string | null>(null);
+  protected readonly pager = new PageState();
   protected search = '';
-
-  protected readonly filtered = computed(() => {
-    const term = this.search.trim().toLowerCase();
-    return term ? this.students().filter((s) => s.name.toLowerCase().includes(term)) : this.students();
-  });
 
   protected form: StudentForm = this.blankForm();
 
   constructor() {
+    this.reload();
+  }
+
+  protected onSearch(): void {
+    this.pager.page = 1;
+    this.reload();
+  }
+
+  protected go(delta: number): void {
+    this.pager.page += delta;
     this.reload();
   }
 
@@ -92,7 +104,9 @@ export class StudentsComponent {
         this.cancelEdit();
         this.reload();
       },
-      error: () => this.error.set('Could not save the student.')
+      error: (err: { status?: number }) => this.error.set(
+        err.status === 409 ? 'A user with this email already exists.' : 'Could not save the student.'
+      )
     });
   }
 
@@ -116,7 +130,9 @@ export class StudentsComponent {
     this.error.set(null);
     this.api.deleteStudent(student.id).subscribe({
       next: () => this.reload(),
-      error: () => this.error.set('Could not delete the student.')
+      error: (err: { status?: number }) => this.error.set(
+        err.status === 409 ? 'This student is enrolled in a course. Remove the enrollments first.' : 'Could not delete the student.'
+      )
     });
   }
 
@@ -125,6 +141,10 @@ export class StudentsComponent {
   }
 
   private reload(): void {
-    this.api.students().subscribe((list) => this.students.set(list));
+    this.api.studentsPage(this.search, this.pager.page, this.pager.pageSize).subscribe((result) => {
+      this.students.set(result.items);
+      this.pager.page = result.page;
+      this.pager.update(result.totalCount, result.totalPages);
+    });
   }
 }
