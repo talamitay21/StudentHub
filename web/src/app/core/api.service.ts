@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AppUser, Course, Enrollment, Role, Student } from './models';
+import { AppUser, Course, Enrollment, PagedResult, Role, Student } from './models';
 
 export interface CourseInput {
   code: string;
@@ -100,5 +100,24 @@ export class ApiService {
 
   enrollmentsByStudent(studentId: number): Observable<Enrollment[]> {
     return this.http.get<Enrollment[]>('/enrollment/by-student', { params: new HttpParams().set('studentId', studentId) });
+  }
+
+  studentsPage(search: string, page: number, pageSize: number): Observable<PagedResult<Student>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search.trim()) {
+      params = params.set('search', search.trim());
+    }
+    return this.http.get<PagedResult<Student>>('/student/page', { params });
+  }
+
+  usersPage(search: string, role: Role | '', page: number, pageSize: number): Observable<PagedResult<AppUser>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (search.trim()) {
+      params = params.set('search', search.trim());
+    }
+    if (role) {
+      params = params.set('role', role);
+    }
+    return this.http.get<PagedResult<AppUser>>('/user/page', { params });
   }
 }
