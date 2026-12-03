@@ -58,6 +58,16 @@ builder.Services.AddOptions<JwtOptions>()
 JwtOptions jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 builder.Services.AddSingleton<TokenService>();
 
+// Password reset links are logged only in Development; elsewhere the sender must be replaced by real email delivery
+if (builder.Environment.IsDevelopment())
+{
+  builder.Services.AddSingleton<IPasswordResetSender, LoggingPasswordResetSender>();
+}
+else
+{
+  builder.Services.AddSingleton<IPasswordResetSender, UndeliveredPasswordResetSender>();
+}
+
 // Bearer tokens; the role claim is read as "role" and the name claim as "name"
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
   .AddJwtBearer(options =>

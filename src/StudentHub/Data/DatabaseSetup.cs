@@ -1,3 +1,4 @@
+using StudentHub.Auth;
 using Microsoft.EntityFrameworkCore;
 
 namespace StudentHub.Data;
@@ -17,7 +18,8 @@ public static class DatabaseSetup
   }
 
   /// <summary>
-  /// Applies pending migrations and seeds the demo students and demo accounts
+  /// Applies pending migrations, seeds the demo students and demo accounts, and creates the first administrator
+  /// from the Bootstrap configuration when none exists
   /// </summary>
   public static async Task MigrateAndSeedDatabaseAsync(this WebApplication app)
   {
@@ -29,6 +31,22 @@ public static class DatabaseSetup
     if (app.Environment.IsDevelopment())
     {
       await DataSeeder.SeedDemoUsersAsync(context);
+    }
+
+    IConfiguration configuration = app.Configuration;
+    BootstrapResult result = await AdminBootstrap.EnsureAdminAsync(
+      context,
+      configuration["Bootstrap:AdminEmail"],
+      configuration["Bootstrap:AdminPassword"],
+      configuration["Bootstrap:AdminFullName"]);
+
+    if (result == BootstrapResult.Created)
+    {
+      app.Logger.LogInformation("Created the first administrator from the Bootstrap configuration.");
+    }
+    else if (result == BootstrapResult.NotConfigured && !app.Environment.IsDevelopment())
+    {
+      app.Logger.LogWarning("No administrator exists. Set Bootstrap__AdminEmail and Bootstrap__AdminPassword to create one on startup.");
     }
   }
 }

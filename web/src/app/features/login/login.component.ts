@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="card login">
       <h1>Sign in to StudentHub</h1>
@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth.service';
         }
         <button type="submit" class="primary" [disabled]="busy()" data-testid="login-submit">Sign in</button>
       </form>
+      <p><a routerLink="/forgot-password" data-testid="login-forgot">Forgot your password?</a></p>
     </div>
   `,
   styles: `

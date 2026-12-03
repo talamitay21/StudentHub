@@ -141,6 +141,16 @@ Settings live in `src/StudentHub/appsettings.json`:
 
 The JWT signing key is set only in `appsettings.Development.json`. Outside Development the API refuses to start until a key is supplied, for example through the `Jwt__Key` environment variable (at least 32 characters). Demo accounts are created only in Development.
 
+**First administrator.** When no user has the Admin role, the API creates one at startup from these settings (set them as environment variables, never in source control):
+
+- `Bootstrap__AdminEmail`
+- `Bootstrap__AdminPassword` (at least 12 characters)
+- `Bootstrap__AdminFullName` (optional, defaults to "Administrator")
+
+If no admin exists and these are not set, the API logs a warning outside Development. Restarts never create a second admin.
+
+**Password reset.** `POST /auth/forgot-password` and `POST /auth/reset-password` back the reset pages in the web app. Links expire after 30 minutes and work once. In Development the link is written to the API log; `PasswordReset__AppBaseUrl` sets its base URL. **Email delivery is not implemented**: outside Development no email is sent, so a reset cannot be completed until a real `IPasswordResetSender` is registered.
+
 Swagger UI has an **Authorize** button. Paste the `accessToken` from `POST /auth/login` to call protected endpoints.
 
 ## Running the tests

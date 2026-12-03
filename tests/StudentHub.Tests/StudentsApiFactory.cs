@@ -32,6 +32,11 @@ public sealed class StudentsApiFactory : WebApplicationFactory<Program>
     {
       services.RemoveAll<DbContextOptions<DataContext>>();
       services.AddDbContext<DataContext>(options => options.UseSqlServer(ConnectionString, sql => sql.CommandTimeout(60)));
+
+      // Reset links are captured for the tests instead of being logged
+      services.RemoveAll<IPasswordResetSender>();
+      services.AddSingleton<RecordingPasswordResetSender>();
+      services.AddSingleton<IPasswordResetSender>(provider => provider.GetRequiredService<RecordingPasswordResetSender>());
     });
 
   /// <summary>

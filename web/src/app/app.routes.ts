@@ -4,9 +4,13 @@ import { LoginComponent } from './features/login/login.component';
 import { CoursesComponent } from './features/courses/courses.component';
 import { StudentsComponent } from './features/students/students.component';
 import { UsersComponent } from './features/users/users.component';
+import { ForgotPasswordComponent } from './features/password/forgot-password.component';
+import { ResetPasswordComponent } from './features/password/reset-password.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
+  { path: 'forgot-password', component: ForgotPasswordComponent },
+  { path: 'reset-password', component: ResetPasswordComponent },
   { path: 'courses', component: CoursesComponent, canActivate: [authGuard] },
   {
     path: 'students',
