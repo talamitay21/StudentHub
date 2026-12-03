@@ -1,17 +1,193 @@
 # StudentHub
 
-StudentHub is a role-based student management system built with .NET 10 and ASP.NET Core Minimal APIs, following a CQRS structure. The full README (architecture, setup, and benchmarks) is added in a later milestone.
+StudentHub is a role-based student management system. Admins manage users, students and courses and enroll students. Teachers manage courses and see enrollment rosters. Students browse courses and enroll themselves.
 
-## Run the API
+The backend is an ASP.NET Core Minimal API (.NET 10) that follows CQRS with MediatR, uses SQL Server with EF Core migrations and T-SQL stored procedures, and authenticates with JWT bearer tokens. The frontend is an Angular app in `web/`. Playwright E2E tests live in `e2e/`, and GitHub Actions runs everything on each pull request.
 
-```bash
-dotnet run --project src/StudentHub
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    SPA["Angular app (web/)<br/>login, guards, role-based screens"]
+  end
+
+  subgraph API["ASP.NET Core Minimal API (src/StudentHub)"]
+    Auth["JWT auth<br/>POST /auth/login"]
+    Policies["Role policies<br/>Admin · Teacher · Student"]
+    Endpoints["Endpoints<br/>user · student · course · enrollment"]
+    Mediator["MediatR<br/>commands and queries"]
+    Handlers["Handlers<br/>validation and business rules"]
+    Data["EF Core DataContext<br/>and stored procedures"]
+  end
+
+  DB[("SQL Server 2022<br/>Docker container")]
+  E2E["Playwright E2E (e2e/)"] -. drives .-> SPA
+  XUnit["xUnit tests (tests/)"] -. calls .-> API
+
+  SPA -- "Bearer token" --> Auth
+  SPA -- "Bearer token" --> Endpoints
+  Endpoints --> Policies
+  Endpoints --> Mediator --> Handlers --> Data --> DB
 ```
 
-Swagger UI: http://localhost:5182/swagger
+## Tech stack
 
-## Run the tests
+| Layer | Technology |
+|---|---|
+| API | .NET 10, ASP.NET Core Minimal APIs, MediatR 12 (CQRS), Swashbuckle (Swagger UI) |
+| Auth | JWT bearer tokens (`Microsoft.AspNetCore.Authentication.JwtBearer`), PBKDF2-SHA256 password hashes |
+| Data | SQL Server 2022, EF Core 10 with migrations, T-SQL stored procedures, targeted indexes |
+| Frontend | Angular 21 (standalone components, signals, functional guards and interceptors) |
+| Tests | xUnit v3 with `WebApplicationFactory` (backend), Playwright with TypeScript (E2E) |
+| CI | GitHub Actions with a SQL Server service container |
+
+## Roles
+
+| Area | Admin | Teacher | Student |
+|---|:---:|:---:|:---:|
+| Sign in | yes | yes | yes |
+| Users (list, create, get) | yes | no | no |
+| Students (read) | yes | yes | no |
+| Students (create, update, delete) | yes | no | no |
+| Courses (read) | yes | yes | yes |
+| Courses (create, update, delete) | yes | yes | no |
+| Enroll a student | any student | no | only themselves |
+| Remove an enrollment | yes | no | only their own |
+| Course roster | yes | yes | no |
+
+Every endpoint requires a signed-in user unless it is public (`/auth/login`, `/health`, Swagger).
+
+## Repository layout
+
+```
+src/StudentHub/     API: endpoints, MediatR commands and handlers, auth, EF Core, migrations
+tests/StudentHub.Tests/  xUnit integration and unit tests
+web/                Angular frontend
+e2e/                Playwright end-to-end tests
+scripts/sql/        Seed script for the 100k-row benchmark data set
+tools/StudentHub.Benchmarks/  Benchmark runner for the SQL Server queries
+docs/               Benchmark write-up and raw results
+.github/workflows/  CI pipeline
+```
+
+## Prerequisites
+
+- .NET 10 SDK
+- Node.js 22 or newer, with npm
+- Docker Desktop (or any SQL Server 2022 instance reachable at `localhost,1433`)
+
+## Setup
+
+### 1. Start SQL Server
+
+```bash
+docker run -d --name studenthub-sql \
+  -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=StudentHub!Dev2026" \
+  -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+```
+
+After a reboot, start the container again with `docker start studenthub-sql`.
+
+### 2. Run the API
+
+```bash
+dotnet run --project src/StudentHub --launch-profile StudentHub
+```
+
+The database is migrated and seeded on startup. Open Swagger UI at http://localhost:5182/swagger.
+
+### 3. Run the Angular app
+
+```bash
+cd web
+npm install --legacy-peer-deps
+npm start
+```
+
+Open http://localhost:4200. The dev server proxies API routes to `http://localhost:5182` (see `web/proxy.conf.json`).
+
+`--legacy-peer-deps` is needed with the npm version bundled with Node 22 because of a peer-dependency resolution issue in npm.
+
+### 4. Demo accounts
+
+The development database is seeded with one account per role. These passwords are for local development only:
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@studenthub.local` | `Admin!Demo2026` |
+| Teacher | `teacher@studenthub.local` | `Teacher!Demo2026` |
+| Student | `student@studenthub.local` | `Student!Demo2026` |
+
+### 5. Configuration
+
+Settings live in `src/StudentHub/appsettings.json`:
+
+- `ConnectionStrings:DefaultConnection`: SQL Server connection string
+- `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key`, `Jwt:ExpiryMinutes`: token settings
+
+The `Jwt:Key` value in the repository is for development only. Set a real secret through configuration (for example `Jwt__Key` as an environment variable) in any other environment.
+
+## Running the tests
+
+### Backend (xUnit)
+
+Requires the SQL Server container. Each test class creates its own database, migrates and seeds it, and drops it afterwards.
 
 ```bash
 dotnet test StudentHub.sln
 ```
+
+### End-to-end (Playwright)
+
+Playwright starts the API (on a separate `StudentHub_E2E` database) and the Angular dev server itself.
+
+```bash
+cd e2e
+npm install --legacy-peer-deps
+npx playwright install chromium
+npx playwright test
+npx playwright show-report
+```
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It builds the backend and the Angular app, starts a SQL Server service container, applies migrations, runs the xUnit tests and the Playwright suite, and uploads the Playwright HTML report as the `playwright-report` artifact.
+
+## Test results
+
+Results from the CI run on the `feat/github-ci` pull request (GitHub Actions, Ubuntu, SQL Server 2022):
+
+- xUnit: 55 total, 55 passed, 0 failed
+- Playwright (Chromium): 22 passed
+
+## Performance benchmarks
+
+Measured with `tools/StudentHub.Benchmarks` on SQL Server 2022 in Docker, with 100,000 users, 2,000 courses and 284,850 enrollments. Each query ran 3 warm-up and 30 measured times. Times are client-side wall-clock milliseconds, including reading all rows. The full write-up is in [docs/benchmarks.md](docs/benchmarks.md).
+
+| Query | Rows | Before median (ms) | After median (ms) | Median change |
+|---|---:|---:|---:|---:|
+| Users: role + name prefix search (`usp_SearchUsers`, page 1) | 20 | 28.25 | 13.40 | -52.6% |
+| Users: name prefix search across roles (`usp_SearchUsers`, page 1) | 20 | 29.63 | 13.64 | -54.0% |
+| Enrollments: students of one course, ordered by name | 142 | 1.30 | 1.04 | -19.3% |
+| Courses: enrolled count per course (full catalogue) | 2,000 | 33.32 | 26.58 | -20.2% |
+| Courses: courses taught by one teacher | 1 | 0.58 | 0.55 | -5.0% |
+| Enrollments: courses of one student (control) | 3 | 0.60 | 0.58 | -4.1% |
+
+The gains come from indexes on `Users (Role, FullName)` and `Users (FullName)`, added in the `PerformanceIndexes` migration.
+
+## Reproducing the benchmarks
+
+1. Apply the migrations (the API does this on startup), then run `scripts/sql/seed-100k.sql` against the `StudentHub` database. The script is set-based and stops if the data is already present.
+2. Measure the "before" phase, then apply the `PerformanceIndexes` migration and measure the "after" phase:
+
+   ```bash
+   dotnet run --project tools/StudentHub.Benchmarks -- --phase before
+   dotnet run --project tools/StudentHub.Benchmarks -- --phase after
+   ```
+
+3. Regenerate the report with `dotnet run --project tools/StudentHub.Benchmarks -- --render`, which writes [docs/benchmarks.md](docs/benchmarks.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
