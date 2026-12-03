@@ -52,6 +52,14 @@ export class ApiService {
     return this.http.delete('/course/delete', { params: new HttpParams().set('id', id) });
   }
 
+  forgotPassword(email: string): Observable<unknown> {
+    return this.http.post('/auth/forgot-password', { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<unknown> {
+    return this.http.post('/auth/reset-password', { token, newPassword });
+  }
+
   students(): Observable<Student[]> {
     return this.http.get<Student[]>('/student/get-all');
   }
