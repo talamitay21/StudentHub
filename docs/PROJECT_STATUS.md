@@ -19,7 +19,7 @@ All eight roadmap milestones are complete and merged to `main`. CI passes on `ma
 
 ## Verified results
 
-- xUnit (`dotnet test StudentHub.sln`): 79 of 79 pass, locally and in CI (0 skipped).
+- xUnit (`dotnet test StudentHub.sln`): 80 of 80 pass (measured 2026-12-04 locally; 0 skipped).
 - Angular unit tests (`npm test` in `web/`): 5 of 5 pass, locally and in CI.
 - Playwright (`e2e/`, Chromium): 32 of 32 pass, locally and in CI (one earlier test was flaky and is fixed).
 - CI on `main`: build, migrations, xUnit, Angular build and unit tests, and Playwright all succeed.

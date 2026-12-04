@@ -198,10 +198,11 @@ ffmpeg -i e2e/demo-output/<run>/video.webm -c:v libx264 -crf 23 -pix_fmt yuv420p
 
 ## Test results
 
-Results from the CI run on the `feat/github-ci` pull request (GitHub Actions, Ubuntu, SQL Server 2022):
+Latest local run (Windows 11, SQL Server 2022 in Docker, Node 22.15). CI on `main` is green for the same suites:
 
-- xUnit: 55 total, 55 passed, 0 failed
-- Playwright (Chromium): 22 passed
+- xUnit: 80 total, 80 passed, 0 failed, 0 skipped
+- Angular unit tests (Vitest): 5 passed
+- Playwright (Chromium): 32 passed
 
 ## Performance benchmarks
 
