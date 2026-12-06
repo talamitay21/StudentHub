@@ -4,6 +4,18 @@ StudentHub is a role-based student management system. Admins manage users, stude
 
 The backend is an ASP.NET Core Minimal API (.NET 10) that follows CQRS with MediatR, uses SQL Server with EF Core migrations and T-SQL stored procedures, and authenticates with JWT bearer tokens. The frontend is an Angular app in `web/`. Playwright E2E tests live in `e2e/`, and GitHub Actions runs everything on each pull request.
 
+## Screenshots
+
+Admin view: course catalogue with enrollment counts, plus add, edit, roster and enroll actions.
+
+![Admin course management](docs/screenshots/admin-courses.png)
+
+Student view: browse courses, enroll, and see your own enrollments.
+
+![Student enrollments](docs/screenshots/student-enrollments.png)
+
+Captured from the app running locally with `docker compose up --build`, signed in with the demo accounts below.
+
 ## Architecture
 
 ```mermaid
@@ -231,6 +243,10 @@ The gains come from indexes on `Users (Role, FullName)` and `Users (FullName)`, 
 
 3. Regenerate the report with `dotnet run --project tools/StudentHub.Benchmarks -- --render`, which writes [docs/benchmarks.md](docs/benchmarks.md).
 
+## Acknowledgements
+
+StudentHub started from [CQRS.MinimalAPI.Demo](https://github.com/matjazbravc/CQRS.MinimalAPI.Demo) by Matjaž Bravc, released under the MIT License. That project provided the original Minimal API and CQRS skeleton with MediatR. Its copyright notice is kept in [LICENSE](LICENSE).
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The original copyright (c) 2020 Matjaž Bravc is retained alongside copyright (c) 2026 Tal Amitay for the changes in this repository.
