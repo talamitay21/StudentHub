@@ -1,0 +1,37 @@
+# Runs the stack from the published GHCR images instead of building locally.
+#   docker compose -f docker-compose.release.yml up
+# Pin a version with STUDENTHUB_TAG (default: latest), e.g. STUDENTHUB_TAG=1.2.0
+# Same ports as docker-compose.yml: web http://localhost:8080, API http://localhost:5182/swagger
+# If the packages are private, run `docker login ghcr.io` first.
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "StudentHub!Dev2026"
+    ports:
+      - "1433:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'StudentHub!Dev2026' -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  api:
+    image: ghcr.io/talamitay21/studenthub-api:${STUDENTHUB_TAG:-latest}
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      ConnectionStrings__DefaultConnection: "Server=sql,1433;Database=StudentHub;User Id=sa;Password=StudentHub!Dev2026;TrustServerCertificate=True;Encrypt=False"
+      Jwt__Key: "compose-only-signing-key-change-me-2026-studenthub"
+    ports:
+      - "5182:8080"
+
+  web:
+    image: ghcr.io/talamitay21/studenthub-web:${STUDENTHUB_TAG:-latest}
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
