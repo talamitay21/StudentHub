@@ -208,6 +208,15 @@ ffmpeg -i e2e/demo-output/<run>/video.webm -c:v libx264 -crf 23 -pix_fmt yuv420p
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It builds the backend and the Angular app, starts a SQL Server service container, applies migrations, runs the xUnit tests and the Playwright suite, and uploads the Playwright HTML report as the `playwright-report` artifact.
 
+## CI/CD
+
+- **Pull requests:** `ci.yml` runs the build, migrations and all tests. Nothing is published.
+- **Push to `main`:** after a successful CI run, `.github/workflows/cd.yml` builds the two Docker images and pushes them to GitHub Container Registry (GHCR), tagged `sha-<short commit>` and `latest`.
+- **Tag `v*`:** the same workflow also pushes the version tag (for example `1.2.0`) and creates a GitHub Release with generated notes.
+- **Images:** `ghcr.io/talamitay21/studenthub-api` and `ghcr.io/talamitay21/studenthub-web`. Layer caching uses the GitHub Actions cache.
+- **Run from the published images:** `docker compose -f docker-compose.release.yml up`. Pin a version with `STUDENTHUB_TAG=1.2.0`. If the packages are private, run `docker login ghcr.io` first with a token that has `read:packages`.
+- The workflows only build and publish images. Nothing is deployed to a server or cloud host.
+
 ## Test results
 
 Latest local run (Windows 11, SQL Server 2022 in Docker, Node 22.15). CI on `main` is green for the same suites:

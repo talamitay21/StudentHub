@@ -1,0 +1,7 @@
+# Keep local build output and dependencies out of the image build context.
+# npm ci inside the image installs fresh dependencies.
+node_modules
+dist
+.angular
+coverage
+npm-debug.log*
